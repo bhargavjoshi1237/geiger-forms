@@ -3,11 +3,13 @@ import {
   ArrowRight,
   BarChart3,
   ClipboardList,
+  Eye,
   FileText,
+  Flag,
   LayoutGrid,
   MousePointerClick,
-  Send,
-  ShieldCheck,
+  Redo2,
+  SkipForward,
   Smartphone,
   Users,
 } from "lucide-react";
@@ -82,32 +84,70 @@ const utilityCards = [
   },
 ];
 
+// Rule types as shipped in lib/forms/logic.js; keep in step with the builder before changing copy.
+const logicRules = [
+  {
+    title: "Show or hide a field",
+    description:
+      "A follow-up appears only when an earlier answer calls for it, such as \"Please specify\" after \"Other\".",
+    icon: Eye,
+  },
+  {
+    title: "Skip a whole page",
+    description:
+      "Page conditions skip a section that doesn't apply, and its answers are left out of the response.",
+    icon: SkipForward,
+  },
+  {
+    title: "Jump ahead or to the end",
+    description:
+      "Jump rules send people to a later question, a later page or the end. The first matching rule wins.",
+    icon: Redo2,
+  },
+  {
+    title: "Give each path its own ending",
+    description:
+      "Named outcomes tag the response, set its priority and status, and show a custom ending, including by score.",
+    icon: Flag,
+  },
+];
+
 const faqs = [
   {
     value: "item-1",
-    question: "How does Geiger Forms keep submissions organized?",
+    question: "Does Geiger Forms have conditional logic?",
     answer:
-      "Geiger Forms separates the form workspace from the filler route, so teams can manage forms while respondents get a clean submission experience.",
+      "Yes. Fields and pages can have conditions, jump rules skip ahead, and named outcomes pick an ending. Conditions test earlier answers with equals, does not equal, contains, starts with, is empty, greater than, at least, less than and at most, matched on any or all of them.",
   },
   {
     value: "item-2",
-    question: "Can I use Geiger Forms for business workflows?",
+    question: "What happens to answers from questions that get hidden?",
     answer:
-      "Yes. It is designed for client intake, internal requests, event registrations, product feedback, and other repeatable collection flows.",
+      "They are removed before the response is stored, and a required question is only enforced while it is visible. The same logic runs in the browser and again when the form is submitted.",
   },
   {
     value: "item-3",
-    question: "Where do respondents fill out a form?",
+    question: "What can't the conditional logic do yet?",
     answer:
-      "Published forms can open on the dedicated /form/[formid] route, keeping public filling separate from the /forms management workspace.",
+      "Conditions can't be nested, so (A and B) or C isn't one rule. A condition compares an answer to a fixed value rather than to another answer, and jumps only go forward.",
   },
   {
     value: "item-4",
-    question: "Can teams track responses after publishing?",
+    question: "What can I build with Geiger Forms?",
     answer:
-      "Yes. The workspace includes areas for responses, analytics, templates, folders, shared forms, archived items, and settings.",
+      "Client intake, internal requests, event registrations, applications, quizzes and feedback surveys. Responses land in one inbox with statuses, scores and approvals.",
   },
 ];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: { "@type": "Answer", text: faq.answer },
+  })),
+};
 
 export default function FormsLandingPage() {
   const ctaHref = "/org";
@@ -118,16 +158,20 @@ export default function FormsLandingPage() {
       <div className="pointer-events-none fixed inset-0 z-0 bg-[linear-gradient(to_right,#80808030_1px,transparent_1px),linear-gradient(to_bottom,#80808030_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
 
       <Header />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
 
       <main className="relative z-10 flex flex-1 flex-col pt-12 sm:pt-16">
         <section className="mx-auto mb-10 mt-10 flex w-full max-w-6xl items-start justify-start px-4 sm:mt-16 sm:px-6">
           <div className="max-w-3xl">
             <h1 className="mb-4 text-2xl font-semibold text-foreground dark:text-white sm:text-3xl">
-              Create, publish, and manage forms from one focused workspace.
+              A form builder with conditional logic that asks only what applies.
             </h1>
             <p className="mb-6 max-w-xl text-sm text-muted-foreground sm:text-base">
-              Geiger Forms combines practical form building with response management,
-              analytics, templates, and a dedicated filler route for every published form.
+              Show follow-ups, skip pages and send each respondent to the right ending, then
+              manage every response with scoring, approvals and analytics in one workspace.
             </p>
             <Link
               href={ctaHref}
@@ -146,6 +190,47 @@ export default function FormsLandingPage() {
             backgroundImage={showcaseBg}
           />
         </div>
+
+        <section className="mx-auto mb-10 w-full max-w-6xl px-4 sm:mb-16 sm:px-6">
+          <div className="mb-6 max-w-3xl">
+            <h2 className="text-2xl font-semibold text-foreground dark:text-white sm:text-3xl">
+              Conditional logic, four ways
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground sm:text-base">
+              Pick the smallest rule that does the job. Required questions count only while
+              they are visible, and answers to hidden questions never reach your data.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {logicRules.map(({ title, description, icon: Icon }) => (
+              <article
+                key={title}
+                className="rounded-sm border border-border bg-surface-subtle p-5 dark:bg-[#191919]"
+              >
+                <Icon className="mb-3 h-5 w-5 text-muted-foreground" />
+                <h3 className="font-medium text-foreground">{title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{description}</p>
+              </article>
+            ))}
+          </div>
+          {/* Plain anchors: these pages live on the suite hub, not in this app. */}
+          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <a
+              href="/blog/conditional-logic-in-forms"
+              className="inline-flex items-center gap-1.5 text-foreground underline-offset-4 hover:underline"
+            >
+              Seven conditional logic examples to copy
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href="/apps/forms/builder"
+              className="inline-flex items-center gap-1.5 text-foreground underline-offset-4 hover:underline"
+            >
+              Tour the form builder
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </section>
 
         <section className="mx-auto grid w-full max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-3">
           {utilityCards.map(({ title, description, icon: Icon }) => (
