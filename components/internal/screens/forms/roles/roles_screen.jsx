@@ -182,7 +182,7 @@ export function RolesScreen({ focus = "roles" }) {
     let alive = true;
     (async () => {
       const user = await getUser();
-      const [roleRows, grantRows] = await Promise.all([ensureSystemRoles(projectId, user?.id ?? null), listGrants(projectId)]);
+      const [roleRows, grantRows] = await Promise.all([ensureSystemRoles(projectId), listGrants(projectId)]);
       return { user, roleRows: roleRows ?? [], grantRows: grantRows ?? [] };
     })().then(({ user, roleRows, grantRows }) => {
       if (!alive) return;
