@@ -7,27 +7,11 @@ import { ToggleGroup, ToggleGroupItem } from "@geiger/ui/toggle-group";
 import { Input } from "@geiger/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
 import { cn } from "@/lib/utils";
-import { hasOptions, isInputField } from "@/lib/forms/field-types";
+import { BOOLEAN_TYPES, NUMERIC_TYPES, operatorsFor } from "@/lib/forms/condition-operators";
 import { CONDITION_OPERATORS, normalizeOperator, operatorNeedsValue } from "@/lib/forms/logic";
 import { makeFieldId } from "@/lib/forms/schema";
 
-const NUMERIC_TYPES = new Set(["number", "currency", "rating", "scale", "nps", "opinion", "product"]);
-const BOOLEAN_TYPES = new Set(["checkbox", "consent"]);
-const NUMERIC_OPS = new Set(["gt", "gte", "lt", "lte"]);
-const TEXT_ONLY_OPS = new Set(["starts_with"]);
-
-function operatorsFor(source) {
-  if (!source) return CONDITION_OPERATORS;
-  if (NUMERIC_TYPES.has(source.type)) return CONDITION_OPERATORS.filter((o) => !TEXT_ONLY_OPS.has(o.value) && !o.value.includes("contains"));
-  if (["date", "time", "datetime"].includes(source.type)) return CONDITION_OPERATORS.filter((o) => !o.value.includes("contains"));
-  if (hasOptions(source.type) || BOOLEAN_TYPES.has(source.type)) return CONDITION_OPERATORS.filter((o) => !NUMERIC_OPS.has(o.value) && !TEXT_ONLY_OPS.has(o.value));
-  return CONDITION_OPERATORS.filter((o) => !NUMERIC_OPS.has(o.value));
-}
-
-// Fields a condition can test: anything that stores a respondent answer.
-export function conditionSources(fields, excludeId) {
-  return fields.filter((f) => f.id !== excludeId && isInputField(f.type));
-}
+export { conditionSources } from "@/lib/forms/condition-operators";
 
 function ValueInput({ source, value, onChange }) {
   if (BOOLEAN_TYPES.has(source?.type)) {

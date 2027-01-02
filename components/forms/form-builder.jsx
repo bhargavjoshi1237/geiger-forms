@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowLeft, CheckCircle2, CloudOff, FilePlus2, FileQuestion, Loader2, Redo2, RefreshCw, Undo2, X } from "lucide-react";
@@ -11,8 +13,9 @@ import { Kbd } from "@geiger/ui/kbd";
 import { Button } from "@geiger/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@geiger/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { mergeForm } from "@/lib/ai_builder/merge";
 import { serializeBuilderDoc } from "@/lib/forms/builder";
-import { normalizeSettings, titleFromSlug } from "@/lib/forms/schema";
+import { normalizeForm, normalizeSettings, titleFromSlug } from "@/lib/forms/schema";
 import { withPrefix } from "@/lib/workspace/base-path";
 import { createForm, getFormById, getFormBySlug, setFormStatus, updateForm } from "@/lib/supabase/forms";
 import { useVersions } from "@/lib/hooks/use-versions";
@@ -25,8 +28,17 @@ import { BuilderCanvas } from "@/components/forms/builder/builder-canvas";
 import { BuilderSidebar } from "@/components/forms/builder/builder-sidebar";
 import { BuilderPreview } from "@/components/forms/builder/builder-preview";
 import { BuilderTopbarActions } from "@/components/forms/builder/builder-topbar";
+import { useAiReady } from "@/components/forms/ai-builder/use-ai-status";
 import { useAutosave } from "@/components/forms/builder/use-autosave";
 import { useBuilderPresence } from "@/components/forms/builder/use-builder-presence";
+
+const BuilderScreen = dynamic(() => import("@/components/forms/ai-builder/builder-screen").then((m) => m.BuilderScreen), {
+  ssr: false,
+  loading: () => <LoadingScreen size={72} label="Loading the AI builder" className="absolute inset-0" />,
+});
+
+// Editor doc from what autosave stores, in the same shape a loaded form gets.
+const docOfPayload = ({ title, description, schema, settings }) => ({ title, description, fields: canonicalizeFields(schema.fields), settings: normalizeSettings(settings) });
 
 // Editor doc from a loaded form; legacy settings.steps become real page breaks once.
 function buildDoc(form) {
@@ -102,7 +114,12 @@ function FormBuilderEditor({ form, backHref }) {
   }, [doc]);
 
   // ?field=<id> opens the builder on one question (from the logic map).
-  const linkedField = useSearchParams().get("field");
+  const searchParams = useSearchParams();
+  const linkedField = searchParams.get("field");
+  // ?ai=1 talks to the assistant instead, next to a live preview.
+  const aiReady = useAiReady(form.projectId);
+  const wantsAi = searchParams.get("ai") === "1" && Boolean(form.projectId);
+  const building = wantsAi && aiReady === true;
   const [selectedId, setSelectedId] = useState(linkedField);
   useEffect(() => {
     if (linkedField) scrollToField(linkedField);
@@ -128,7 +145,7 @@ function FormBuilderEditor({ form, backHref }) {
     },
   });
   const onSaved = useCallback((sig) => broadcastSaved(hashString(sig)), [broadcastSaved]);
-  const { status: saveStatus, dirty, markSaved } = useAutosave({ formId: form.id, signature, initialSignature, onSaved });
+  const { status: saveStatus, dirty, markSaved, flush, hold, getSaved } = useAutosave({ formId: form.id, signature, initialSignature, onSaved });
 
   // --- Doc edits (all undoable) ---
   const updateSettings = useCallback((patch, key) => set((d) => ({ ...d, settings: { ...d.settings, ...patch } }), key), [set]);
@@ -201,7 +218,7 @@ function FormBuilderEditor({ form, backHref }) {
   // Keyboard undo / redo over the whole doc.
   useEffect(() => {
     const handler = (e) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey || previewing) return;
+      if (!(e.metaKey || e.ctrlKey) || e.altKey || previewing || building) return;
       // Dialogs (version notes, publish) keep their own native undo.
       if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return;
       const key = e.key.toLowerCase();
@@ -215,7 +232,7 @@ function FormBuilderEditor({ form, backHref }) {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [undo, redo, previewing]);
+  }, [undo, redo, previewing, building]);
 
   // Stable, structural list of condition sources so cards only re-render when it really changes.
   const sourcesKey = JSON.stringify(conditionSources(doc.fields).map((f) => ({ id: f.id, title: f.title, type: f.type, options: f.options })));
@@ -226,7 +243,7 @@ function FormBuilderEditor({ form, backHref }) {
   const currency = doc.settings.payments?.currency || "usd";
 
   // --- Versions ---
-  const { versions, loading: versionsLoading, save: saveVersionRow } = useVersions(form.id);
+  const { versions, loading: versionsLoading, save: saveVersionRow, refresh: refreshVersions } = useVersions(form.id);
   const currentDoc = useMemo(() => ({ fields: payload.schema.fields, settings: payload.settings }), [payload]);
   const buildTarget = useCallback(
     (v) => ({
@@ -295,13 +312,102 @@ function FormBuilderEditor({ form, backHref }) {
       const updated = await setFormStatus(form.id, next);
       setStatus(updated?.status || next);
       toast.success(next === "Published" ? "Form is live" : "Form unpublished");
+      return true;
     } catch (err) {
       console.error("[builder.status]", err);
       toast.error("Couldn't change the form's status.");
+      return false;
     }
   };
 
+  // Takes in a form the assistant changed, keeping what was typed meanwhile. Drawn at once, so the next save starts from it.
+  const followRow = useCallback(
+    (newer, row) => {
+      const fresh = newer ?? normalizeForm(row);
+      const remote = buildDoc(fresh).doc;
+      const saved = getSaved().payload;
+      const sig = JSON.stringify(serialize(remote));
+      flushSync(() => {
+        set((d) => {
+          const local = docOfPayload(serialize(d));
+          return mergeForm(saved ? docOfPayload(saved) : local, local, remote);
+        });
+        markSaved(sig);
+        setStatus(fresh.status);
+      });
+      broadcastSaved(hashString(sig));
+    },
+    [getSaved, serialize, set, markSaved, broadcastSaved],
+  );
+  const autosave = useMemo(() => ({ flush, hold, getSaved }), [flush, hold, getSaved]);
+  const setBuilding = (on) => {
+    const url = new URL(window.location.href);
+    if (on) url.searchParams.set("ai", "1");
+    else url.searchParams.delete("ai");
+    setPreviewing(false);
+    window.history.replaceState(null, "", url);
+  };
+  const aiForm = useMemo(
+    () => ({ id: form.id, projectId: form.projectId, status, title: doc.title, description: payload.description, fields: payload.schema.fields, settings: payload.settings }),
+    [form.id, form.projectId, status, doc.title, payload],
+  );
+
   const history = { versions, loading: versionsLoading, currentDoc, buildTarget, onSave: saveVersion, onRestore: restoreVersion };
+
+  const canvas = {
+    doc,
+    formId: form.id,
+    selectedId,
+    sources,
+    scoring,
+    quiz,
+    currency,
+    onSettingsChange: updateSettings,
+    onSelect: selectField,
+    onFieldChange: updateField,
+    onDuplicate: duplicate,
+    onDelete: remove,
+    onToggleIncluded: toggleIncluded,
+    onMove: move,
+    onInsert: insertField,
+  };
+  const remoteNotice = remoteUpdate ? (
+    <div className="sticky top-3 z-20 mx-4 mt-3 flex items-center gap-3 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-700 dark:text-sky-300 backdrop-blur">
+      <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+      <span className="min-w-0 flex-1">
+        Updated by <span className="font-medium">{remoteUpdate.name}</span>.
+        {dirty ? " Reloading replaces your unsaved edits." : " Reload to see their changes."}
+      </span>
+      <Button type="button" size="xs" variant="outline" onClick={reloadRemote}>Reload</Button>
+      <Button type="button" variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setRemoteUpdate(null)} className="size-auto text-sky-700/70 dark:text-sky-300/70 hover:bg-transparent hover:text-sky-700 dark:hover:text-sky-300"><X className="size-3.5" /></Button>
+    </div>
+  ) : null;
+
+  if (wantsAi && aiReady === null) return <LoadingScreen size={72} label="Loading the AI builder" className="min-h-[calc(100dvh-3.5rem)] bg-background" />;
+  if (building) {
+    return (
+      <TooltipProvider delayDuration={250}>
+        <div className="relative flex h-full min-h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-background text-foreground">
+          <BuilderScreen
+            form={aiForm}
+            slug={form.slug}
+            warnings={warnings}
+            canPublish={canPublish}
+            saveStatus={<SaveStatus status={saveStatus} />}
+            autosave={autosave}
+            editor={{ form: { ...aiForm, fields: doc.fields }, settings: doc.settings, sources, history, canvas, onChange: updateSettings, onDetails: (patch) => set((d) => ({ ...d, ...patch }), `details:${Object.keys(patch)}`) }}
+            onRow={followRow}
+            onReveal={(id) => (id ? revealField(id) : setSelectedId(null))}
+            onStatusChange={applyStatus}
+            onSaveVersion={saveVersion}
+            onVersions={refreshVersions}
+            onExit={() => setBuilding(false)}
+          />
+          {remoteNotice ? <div className="pointer-events-none absolute inset-x-0 top-14 z-40 mx-auto max-w-xl [&>*]:pointer-events-auto">{remoteNotice}</div> : null}
+        </div>
+      </TooltipProvider>
+    );
+  }
 
   return (
     <TooltipProvider delayDuration={250}>
@@ -333,6 +439,9 @@ function FormBuilderEditor({ form, backHref }) {
                 <Separator orientation="vertical" className="pointer-events-none mx-1 data-[orientation=vertical]:h-5" />
               </>
             ) : null}
+            {aiReady ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => setBuilding(true)} className="mr-1 h-8">Build with AI</Button>
+            ) : null}
             <BuilderTopbarActions
               slug={form.slug}
               status={status}
@@ -352,35 +461,9 @@ function FormBuilderEditor({ form, backHref }) {
               <BuilderPreview doc={doc} form={form} onExit={() => setPreviewing(false)} />
             ) : (
               <>
-                {remoteUpdate ? (
-                  <div className="sticky top-3 z-20 mx-4 mt-3 flex items-center gap-3 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-700 dark:text-sky-300 backdrop-blur">
-                    <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                    <span className="min-w-0 flex-1">
-                      Updated by <span className="font-medium">{remoteUpdate.name}</span>.
-                      {dirty ? " Reloading replaces your unsaved edits." : " Reload to see their changes."}
-                    </span>
-                    <Button type="button" size="xs" variant="outline" onClick={reloadRemote}>Reload</Button>
-                    <Button type="button" variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setRemoteUpdate(null)} className="size-auto text-sky-700/70 dark:text-sky-300/70 hover:bg-transparent hover:text-sky-700 dark:hover:text-sky-300"><X className="size-3.5" /></Button>
-                  </div>
-                ) : null}
+                {remoteNotice}
 
-                <BuilderCanvas
-                  doc={doc}
-                  formId={form.id}
-                  selectedId={selectedId}
-                  sources={sources}
-                  scoring={scoring}
-                  quiz={quiz}
-                  currency={currency}
-                  onSettingsChange={updateSettings}
-                  onSelect={selectField}
-                  onFieldChange={updateField}
-                  onDuplicate={duplicate}
-                  onDelete={remove}
-                  onToggleIncluded={toggleIncluded}
-                  onMove={move}
-                  onInsert={insertField}
-                />
+                <BuilderCanvas {...canvas} />
               </>
             )}
           </main>

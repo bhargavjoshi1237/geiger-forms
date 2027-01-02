@@ -8,7 +8,13 @@ export const COVER_GRADIENTS = [
   { id: "ember", label: "Ember", css: "linear-gradient(120deg,#2b0f0a 0%,#5a2312 50%,#8a4a14 100%)" },
 ];
 
+// The plain cover colour when settings.coverGradient holds a hex instead of a preset id, else "".
+export function coverColor(settings) {
+  const value = String(settings?.coverGradient || "");
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : "";
+}
+
 export function coverBackground(settings) {
   if (settings?.coverUrl) return `center / cover no-repeat url("${String(settings.coverUrl).replace(/"/g, "%22")}")`;
-  return (COVER_GRADIENTS.find((g) => g.id === settings?.coverGradient) ?? COVER_GRADIENTS[0]).css;
+  return coverColor(settings) || (COVER_GRADIENTS.find((g) => g.id === settings?.coverGradient) ?? COVER_GRADIENTS[0]).css;
 }

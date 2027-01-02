@@ -1,8 +1,7 @@
 "use client";
 
 import { memo, useRef } from "react";
-import { ChevronDown, Copy, EyeOff, FunctionSquare, GitBranch, GripVertical, Lock, Trash2, Trophy } from "lucide-react";
-import { Badge } from "@geiger/ui/badge";
+import { ChevronDown, Columns2, Copy, EyeOff, GitBranch, GripVertical, Lock, Trash2, Trophy } from "lucide-react";
 import { ActionMenu } from "@geiger/ui/action-menu";
 import { Button } from "@geiger/ui/button";
 import { Input } from "@geiger/ui/input";
@@ -10,6 +9,9 @@ import { cn } from "@/lib/utils";
 import { getFieldType, isInputField } from "@/lib/forms/field-types";
 import { FieldTypeIcon } from "./builder-controls";
 import { FieldSettings } from "./field-settings";
+
+// These types already show their own text as the summary, so they get no separate question line.
+const SELF_SUMMARISED = new Set(["heading", "content", "statement", "image", "video", "calculated"]);
 
 function Summary({ field }) {
   const meta = getFieldType(field.type);
@@ -22,13 +24,32 @@ function Summary({ field }) {
   if (field.type === "calculated") return <p className="truncate font-mono text-xs text-sky-600 dark:text-sky-400">= {field.formula || "no formula yet"}</p>;
   const options = (field.options || []).filter(Boolean);
   return (
-    <div className="min-w-0 space-y-0.5 pl-px">
-      {field.label && field.label !== field.title ? <p className="truncate text-xs text-text-secondary">{field.label}</p> : null}
-      <p className="truncate text-xs text-text-tertiary">
-        {meta.label}
-        {options.length ? ` · ${options.slice(0, 4).join(", ")}${options.length > 4 ? ` +${options.length - 4}` : ""}` : ""}
-        {field.placeholder ? ` · “${field.placeholder}”` : ""}
-      </p>
+    <p className="truncate pl-px text-xs text-text-tertiary">
+      {meta.label}
+      {options.length ? ` · ${options.slice(0, 4).join(", ")}${options.length > 4 ? ` +${options.length - 4}` : ""}` : ""}
+      {field.placeholder ? ` · “${field.placeholder}”` : ""}
+    </p>
+  );
+}
+
+// Quiet icon + text markers on the card's meta line.
+function FieldMarkers({ field, graded }) {
+  const conditions = field.conditions?.length || 0;
+  const markers = [
+    conditions && { key: "logic", icon: GitBranch, text: `${conditions} ${conditions === 1 ? "condition" : "conditions"}`, title: "Shown only when its conditions are met" },
+    field.sensitive && { key: "ephi", icon: Lock, text: "ePHI", className: "text-amber-700 dark:text-amber-400" },
+    graded && { key: "quiz", icon: Trophy, text: "Quiz" },
+    field.width && field.width !== "full" && { key: "width", icon: Columns2, text: `${field.width[0].toUpperCase()}${field.width.slice(1)} width` },
+  ].filter(Boolean);
+  if (!markers.length) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-text-secondary">
+      {markers.map(({ key, icon: Icon, text, title, className }) => (
+        <span key={key} title={title} className={cn("inline-flex items-center gap-1", className)}>
+          <Icon className="size-3" aria-hidden="true" />
+          {text}
+        </span>
+      ))}
     </div>
   );
 }
@@ -57,7 +78,6 @@ export const FieldCard = memo(function FieldCard({
   const cardRef = useRef(null);
   const change = (patch) => onChange(field.id, patch);
   const changeTitle = (title) => onChange(field.id, field.label === field.title && isInputField(field.type) ? { title, label: title } : { title });
-  const conditions = field.conditions?.length || 0;
   const graded = quiz && field.correctAnswer != null && field.correctAnswer !== "";
 
   return (
@@ -95,24 +115,27 @@ export const FieldCard = memo(function FieldCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center">
             {number ? <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{number}.</span> : null}
-            {/* Inline title: the shared Input with its box padding trimmed so it sits on the text baseline. */}
+            {/* Inline title sized to its text so the required mark follows it; `size` covers browsers without field-sizing. */}
             <Input
               value={field.title}
+              size={Math.max(field.title?.length || 0, 8)}
               onChange={(e) => changeTitle(e.target.value)}
               onFocus={() => onSelect(field.id)}
               aria-label="Field name"
-              className="min-w-0 flex-1 border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold leading-5 text-foreground shadow-none hover:border-border focus-visible:border-border focus-visible:ring-0 md:text-sm"
+              className="field-sizing-content w-auto min-w-16 max-w-full border-transparent bg-transparent px-1 py-0.5 text-sm font-semibold leading-5 text-foreground shadow-none hover:border-border focus-visible:border-border focus-visible:ring-0 md:text-sm"
             />
-            <div className="flex shrink-0 items-center gap-1">
-              {field.type === "calculated" ? <Badge variant="info"><FunctionSquare />Calc</Badge> : null}
-              {conditions ? <Badge variant="outline"><GitBranch />{conditions}</Badge> : null}
-              {field.sensitive ? <Badge variant="warning"><Lock />ePHI</Badge> : null}
-              {graded ? <Badge variant="purple"><Trophy />Quiz</Badge> : null}
-              {field.required ? <Badge>Required</Badge> : null}
-              {field.width && field.width !== "full" ? <Badge variant="outline" className="capitalize">{field.width}</Badge> : null}
-            </div>
+            {field.required ? (
+              <span title="Required" className="shrink-0 text-sm font-semibold leading-5 text-red-600 dark:text-red-400">
+                <span aria-hidden="true">*</span>
+                <span className="sr-only">Required</span>
+              </span>
+            ) : null}
           </div>
-          {!selected ? <div className="mt-0.5"><Summary field={field} /></div> : null}
+          {!selected && !SELF_SUMMARISED.has(field.type) && field.label && field.label !== field.title ? <p className="mt-0.5 truncate pl-px text-xs text-text-secondary">{field.label}</p> : null}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            {!selected ? <div className="min-w-0 max-w-full"><Summary field={field} /></div> : null}
+            <FieldMarkers field={field} graded={graded} />
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Duplicate field" title="Duplicate" onClick={() => onDuplicate(field.id)} className="text-text-secondary opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100">

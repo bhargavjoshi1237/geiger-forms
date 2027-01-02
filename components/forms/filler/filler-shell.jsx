@@ -3,9 +3,7 @@
 import { useEffect, useRef } from "react";
 import Logo from "@geiger/ui/logo";
 import { Globe } from "lucide-react";
-import { Avatar, AvatarFallback } from "@geiger/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@geiger/ui/select";
-import { Topbar as SuiteTopbar } from "@geiger/ui/topbar";
 import { LOCALES } from "@/lib/forms/i18n";
 import { cn } from "@/lib/utils";
 import { backgroundStyle, cssVariables } from "@/lib/forms/theme";
@@ -76,7 +74,7 @@ export function SidePanel({ side, stacked = false, className }) {
   return (
     <div
       data-gf-part="side-panel"
-      className={cn("relative overflow-hidden", hasText ? "h-72" : "h-40 sm:h-56", !stacked && "lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)]", !stacked && side.position === "right" && "lg:order-last", className)}
+      className={cn("relative overflow-hidden", hasText ? "h-72" : "h-40 sm:h-56", !stacked && "lg:sticky lg:top-0 lg:h-dvh", !stacked && side.position === "right" && "lg:order-last", className)}
       style={side.imageUrl ? undefined : { background: "linear-gradient(135deg, color-mix(in oklab, var(--gf-accent) 55%, var(--background)), var(--background))" }}
     >
       {side.imageUrl ? (
@@ -105,7 +103,7 @@ export function SidePanel({ side, stacked = false, className }) {
 }
 
 // Themed root: CSS variables, mode class, font, page background, text direction, owner styles and the optional side panel.
-export function FillerShell({ theme, embed = false, transparent = false, dir = "ltr", lang, header, footer, children }) {
+export function FillerShell({ theme, embed = false, transparent = false, dir = "ltr", lang, footer, children }) {
   useBodyTheme(theme, transparent, lang, dir);
   const side = theme?.side;
   const content = (
@@ -124,7 +122,6 @@ export function FillerShell({ theme, embed = false, transparent = false, dir = "
     >
       {theme?.fontUrl ? <link rel="stylesheet" href={theme.fontUrl} /> : null}
       <CustomStyles css={theme?.customCss} />
-      {!embed && header}
       {side ? (
         <div className={sideGridClass(side)}>
           <SidePanel side={side} />
@@ -135,15 +132,6 @@ export function FillerShell({ theme, embed = false, transparent = false, dir = "
       )}
     </div>
   );
-}
-
-function initials(name) {
-  return String(name || "?")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
 }
 
 // Language picker for forms with translations; hidden when there's only the form's own language.
@@ -166,67 +154,15 @@ export function LanguageSwitcher({ locales, value, onChange, tr, className }) {
   );
 }
 
-// Topbar has no props for these: sticky + form-tinted glass, no search, one title between sm and md, icon-only language on phones.
-const TOPBAR_OVERRIDES = "sticky top-0 z-20 backdrop-blur-md [@media(max-height:480px)]:static [--topbar-bg:color-mix(in_oklab,var(--background)_80%,transparent)] [&_button[aria-label='Search']]:hidden max-md:[&_.group]:hidden max-sm:[&_[data-slot='select-value']]:hidden";
-
-// Sidebar and notifications are workspace-only; a non-null slot stops Topbar rendering its fallbacks.
-const EMPTY_SLOT = <></>;
-
-// Topbar's logo link navigates in place, and the filler keeps no draft, so it opens a new tab to keep the respondent's answers.
-function openHomeInNewTab(event) {
-  const home = event.target.closest("a[aria-label='Home']");
-  if (!home) return;
-  event.preventDefault();
-  window.open(home.href, "_blank", "noopener");
-}
-
-// Shared suite Topbar: brand mark | form title on the left, language and signed-in account on the right.
-export function FillerHeader({ title, theme, user, languageSwitcher }) {
-  const logo = theme?.showIcon && theme?.logoUrl ? theme.logoUrl : "";
-  return (
-    <div className={cn(TOPBAR_OVERRIDES, logo && "[&_.geiger-logo]:rounded-md [&_.geiger-logo]:object-cover [&_.geiger-logo]:[filter:none]!")} onClick={openHomeInNewTab}>
-      <SuiteTopbar
-        label={<span className="block max-w-[30vw] truncate sm:max-w-[40vw]" title={title}>{title}</span>}
-        logoSrc={logo || withPrefix("/logo1.svg")}
-        homeHref={withPrefix("/")}
-        showHelp={false}
-        sidebarTrigger={EMPTY_SLOT}
-        notifications={EMPTY_SLOT}
-        profile={
-          <div className="flex shrink-0 items-center gap-2.5">
-            {languageSwitcher}
-            {user && (
-              <div title={user.email || user.name}>
-                <Avatar className="size-8 border border-border">
-                  <AvatarFallback className="border-0 bg-surface-card text-[11px] font-semibold text-foreground">{initials(user.name || user.email)}</AvatarFallback>
-                </Avatar>
-              </div>
-            )}
-          </div>
-        }
-      />
-    </div>
-  );
-}
-
-const FOOTER_LINK = "flex min-h-6 w-fit items-center gap-1.5 rounded-full border border-border bg-surface-subtle/80 px-3 py-1 text-[11px] text-text-secondary transition-colors hover:text-foreground";
-
-// Footer links; the statement link shows on every form, including ones with Geiger branding off. Both open in a new tab so answers aren't lost.
+// Geiger badge as a quiet line of text; opens in a new tab so answers aren't lost.
 export function FillerFooter({ tr, branding }) {
+  if (!branding) return null;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      {branding && (
-        <a href={withPrefix("/")} target="_blank" rel="noopener" className={FOOTER_LINK}>
-          <Logo size={11} />
-          {tr("poweredBy")}
-          <span className="sr-only"> {tr("opensNewTab")}</span>
-        </a>
-      )}
-      <a href={withPrefix("/accessibility")} target="_blank" rel="noopener" className={FOOTER_LINK}>
-        {tr("accessibility")}
-        <span className="sr-only"> {tr("opensNewTab")}</span>
-      </a>
-    </div>
+    <a href={withPrefix("/")} target="_blank" rel="noopener" className="mx-auto flex min-h-6 w-fit items-center gap-1.5 text-[11px] text-text-tertiary transition-colors hover:text-foreground">
+      <Logo size={10} />
+      {tr("poweredBy")}
+      <span className="sr-only"> {tr("opensNewTab")}</span>
+    </a>
   );
 }
 

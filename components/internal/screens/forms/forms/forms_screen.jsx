@@ -44,7 +44,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useCan } from "@/context/rbac-context";
 import { useForms } from "@/lib/hooks/use-forms";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
-import { slugify } from "@/lib/forms/schema";
+import { defaultSettings, slugify } from "@/lib/forms/schema";
 import { withPrefix } from "@/lib/workspace/base-path";
 import { FormResponsesScreen } from "../responses/form_responses_screen";
 import { NoProjectNote } from "../no_project";
@@ -53,6 +53,8 @@ import { useWorkspaceSettings } from "@/lib/hooks/use-workspace-settings";
 import { applyWorkspaceDefaults, folderNames } from "../settings/use_workspace_settings";
 import { FORM_STATUS_MAP, STATUS_FILTER_OPTIONS, formatCount } from "./constants";
 import { FormDetailScreen } from "./form_detail";
+import { useAiReady } from "@/components/forms/ai-builder/use-ai-status";
+import { leaveStart } from "@/lib/ai_builder/handoff";
 import { NewFormDialog } from "./new_form_dialog";
 import { ImportFormDialog, downloadFormJson } from "./import_form_dialog";
 
@@ -92,6 +94,8 @@ export function FormsScreen() {
   // New forms need a project, so the unscoped workspace (legacy /forms, landing playground) can't create them.
   const can = { create: Boolean(url.projectId), publish: useCan("forms.form.publish"), delete: useCan("forms.form.delete") };
 
+  const aiReady = useAiReady(url.projectId);
+
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("Active");
   const [categoryPick, setCategoryPick] = useState(null);
@@ -105,6 +109,8 @@ export function FormsScreen() {
   // ?category=<slug> from the Folders screen preselects the folder filter.
   const urlCategory = url.category ? folders.find((c) => slugify(c) === url.category) || null : null;
   const categoryFilter = categoryPick ?? urlCategory ?? "All";
+
+  const folderForNew = categoryFilter !== "All" && categoryFilter !== "__none" ? categoryFilter : null;
 
   const stats = useMemo(() => {
     const live = forms.filter((f) => f.status !== "Archived");
@@ -146,6 +152,15 @@ export function FormsScreen() {
     if (workspace.settings.defaultStatus === "Published" && can.publish) form = await changeStatus(form.id, "Published");
     toast.success("Form created");
     router.push(withPrefix(`/forms/${form.slug}`));
+  };
+
+  // The form stays a draft whatever the workspace default is, because the assistant still has to fill it.
+  const buildWithAi = async (message) => {
+    const form = await run(() => create({ title: "Untitled form", category: folderForNew, schema: { fields: [] }, settings: applyWorkspaceDefaults(defaultSettings(), workspace.settings) }), null, "Couldn't create the form. Try again.");
+    if (!form) return false;
+    leaveStart(form.id, message);
+    router.push(withPrefix(`/forms/${form.slug}?ai=1`));
+    return true;
   };
 
   const createFromUserTemplate = async (templateId, { title, category }) => {
@@ -364,8 +379,10 @@ export function FormsScreen() {
         open={showNew}
         onClose={() => setShowNew(false)}
         folders={folders}
-        defaultFolder={categoryFilter !== "All" && categoryFilter !== "__none" ? categoryFilter : null}
+        defaultFolder={folderForNew}
         userTemplates={templates.forms}
+        aiReady={aiReady === true}
+        onBuild={buildWithAi}
         onCreate={createAndOpen}
         onCreateFromTemplate={createFromUserTemplate}
       />

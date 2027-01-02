@@ -1,7 +1,7 @@
 import { hasOptions, isInputField } from "@/lib/forms/field-types";
 import { checkCustomCss } from "@/lib/forms/custom-css";
 import { checkFormula } from "@/lib/forms/formula";
-import { JUMP_TO_END, OUTCOME_METRICS, safeHttpUrl } from "@/lib/forms/logic";
+import { JUMP_TO_END, OUTCOME_METRICS, safeHttpUrl, unknownTags } from "@/lib/forms/logic";
 import { imageSource, videoSource } from "@/lib/forms/media";
 
 // Pre-publish checks, version diffs and the doc signature hash used by co-editing.
@@ -30,6 +30,12 @@ export function offeredMetrics(settings) {
 export function isInvalidUrlTemplate(template) {
   const value = String(template || "").trim();
   return Boolean(value) && !safeHttpUrl(value.replace(/\{[^}]+\}/g, "x"));
+}
+
+// What people would read when a text holds a tag nothing fills in.
+export function tagProblem(about, texts, fields) {
+  const tags = unknownTags(texts.filter(Boolean).join("\n"), fields);
+  return tags.length ? `${about} uses ${tags.map((tag) => `{${tag}}`).join(", ")}, which isn't the name of a question, so people see it as written.` : "";
 }
 
 // Returns [{ id, fieldId?, message }] — problems a respondent would hit on the live form.
@@ -77,6 +83,8 @@ export function collectWarnings({ fields, settings }) {
     if (f.type === "video" && !videoSource(f.config?.url)) {
       warnings.push({ id: `video-${f.id}`, fieldId: f.id, message: `${name(f)} needs a YouTube, Vimeo or .mp4 link, so it's hidden.` });
     }
+    const tags = tagProblem(name(f), [f.label, f.hint], fields);
+    if (tags) warnings.push({ id: `tags-${f.id}`, fieldId: f.id, message: tags });
     for (const rule of f.jumps || []) {
       if (!rule.conditions?.length) warnings.push({ id: `jump-empty-${rule.id}`, fieldId: f.id, message: `${name(f)} has a jump rule with no conditions, so it never runs.` });
       if (rule.to !== JUMP_TO_END && !ids.has(rule.to)) warnings.push({ id: `jump-target-${rule.id}`, fieldId: f.id, message: `${name(f)} has a jump rule pointing at a deleted question.` });
@@ -90,6 +98,9 @@ export function collectWarnings({ fields, settings }) {
       warnings.push({ id: `cond-empty-${f.id}`, fieldId: f.id, message: `${name(f)} has a condition with no field selected (ignored).` });
     }
   }
+
+  const endingTags = settings?.thankYouType === "redirect" ? "" : tagProblem("The ending", [settings?.thankYouTitle, settings?.thankYouText], fields);
+  if (endingTags) warnings.push({ id: "ending-tags", message: endingTags });
 
   if (settings?.thankYouType === "redirect" && isInvalidUrlTemplate(settings.thankYouUrl)) {
     warnings.push({ id: "redirect-url", message: "The redirect URL must start with http:// or https://, so it's ignored." });
@@ -110,6 +121,8 @@ export function collectWarnings({ fields, settings }) {
           message: `Branch “${b.name || "Untitled"}” tests “${metric.title}”, which needs ${metric.id === "__quiz" ? "a quiz" : "scoring or a quiz"} turned on, so that condition never matches.`,
         });
       }
+      const branchTags = b.ending?.enabled ? tagProblem(`The ending of branch “${b.name || "Untitled"}”`, [b.ending.title, b.ending.text], fields) : "";
+      if (branchTags) warnings.push({ id: `branch-tags-${b.id}`, message: branchTags });
       if (b.ending?.enabled && (isInvalidUrlTemplate(b.ending.buttonUrl) || isInvalidUrlTemplate(b.ending.redirectUrl))) {
         warnings.push({ id: `branch-url-${b.id}`, message: `Branch “${b.name || "Untitled"}” has an ending link that isn't http(s), so it's ignored.` });
       }

@@ -10,7 +10,7 @@ import { buildTheme } from "@/lib/forms/theme";
 import { isRtl, resolveLocale, translator } from "@/lib/forms/i18n";
 import { availableLocales, localizeFormText, matchLocale } from "@/lib/forms/translate";
 import { withPrefix } from "@/lib/workspace/base-path";
-import { FillerFooter, FillerHeader, FillerShell, LanguageSwitcher, StatusScreen } from "@/components/forms/filler/filler-shell";
+import { FillerFooter, FillerShell, LanguageSwitcher, StatusScreen } from "@/components/forms/filler/filler-shell";
 import { GateScreen } from "@/components/forms/filler/gates";
 import { FormRunner } from "@/components/forms/filler/form-runner";
 import { parseFillerParams, publicApi, restartPath } from "@/components/forms/filler/session";
@@ -103,8 +103,6 @@ export function FormFillerContent({ formId, slug: slugProp, initialPayload = nul
     [slug, fetchPayload],
   );
 
-  const header = form ? <FillerHeader title={title} theme={theme} user={payload?.user} languageSwitcher={languageSwitcher} /> : null;
-
   let body;
   if (status === "loading") {
     body = (
@@ -175,8 +173,8 @@ export function FormFillerContent({ formId, slug: slugProp, initialPayload = nul
   }
 
   return (
-    <FillerShell theme={theme} embed={params.embed} transparent={params.embed && !params.solid} dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale} header={header} footer={<FillerFooter tr={tr} branding={Boolean(form && theme.branding && status === "ready")} />}>
-      {params.embed && languageSwitcher ? <div className="mx-auto mb-3 flex w-full max-w-2xl justify-end empty:hidden">{languageSwitcher}</div> : null}
+    <FillerShell theme={theme} embed={params.embed} transparent={params.embed && !params.solid} dir={isRtl(locale) ? "rtl" : "ltr"} lang={locale} footer={<FillerFooter tr={tr} branding={Boolean(form && theme.branding && status === "ready")} />}>
+      {languageSwitcher ? <div className="mx-auto mb-3 flex w-full max-w-2xl justify-end empty:hidden">{languageSwitcher}</div> : null}
       {body}
     </FillerShell>
   );

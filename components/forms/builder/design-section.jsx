@@ -5,42 +5,16 @@ import { Check } from "lucide-react";
 import { Input } from "@geiger/ui/input";
 import { Textarea } from "@geiger/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@geiger/ui/toggle-group";
+import { ELEMENT_CONTROLS, PAGE_LAYOUTS, SIDE_POSITIONS } from "@/lib/forms/design-options";
 import { CSS_HOOKS, MAX_CUSTOM_CSS, checkCustomCss } from "@/lib/forms/custom-css";
 import { FontPicker } from "@/components/forms/font-picker";
 import { ImageInput } from "@/components/forms/image-input";
 import { ThemeGallery } from "@/components/forms/theme-gallery";
 import { ACCENT_PRESETS, BACKGROUND_OPTIONS, HEX_RE, LAYOUT_OPTIONS, MODE_OPTIONS, RADIUS_OPTIONS, ThemePreview } from "@/components/forms/theme-preview";
 import { ControlLabel, FieldRow, Segmented, SubtleNote, TextInput, ToggleRow } from "./builder-controls";
-import { CoverPicker } from "./cover-picker";
+import { ColorSwatches, CoverPicker } from "./cover-picker";
 
 const RADIUS_SHORT = { none: "Square", sm: "S", md: "M", lg: "L", full: "Round" };
-
-const PAGE_LAYOUTS = [
-  { value: "centered", label: "Centred" },
-  { value: "split", label: "Split" },
-  { value: "side-image", label: "Side image" },
-];
-const SIDE_POSITIONS = [
-  { value: "left", label: "Start" },
-  { value: "right", label: "End" },
-];
-
-// Per-element choices; the values match ELEMENT_RULES in lib/forms/custom-css.js, and the first of each is the unstyled default.
-const ELEMENT_CONTROLS = [
-  { key: "titleSize", label: "Title size", options: [["md", "Default"], ["sm", "Small"], ["lg", "Large"]] },
-  { key: "titleAlign", label: "Title alignment", options: [["start", "Start"], ["center", "Centre"]] },
-  { key: "titleCase", label: "Heading case", options: [["normal", "As typed"], ["upper", "Uppercase"]] },
-  { key: "labelSize", label: "Question size", options: [["md", "Default"], ["sm", "Small"], ["lg", "Large"]] },
-  { key: "labelWeight", label: "Question weight", options: [["medium", "Medium"], ["normal", "Regular"], ["bold", "Bold"]] },
-  { key: "labelStyle", label: "Choice questions", options: [["plain", "Text"], ["display", "Heading"]] },
-  { key: "numbering", label: "Question numbers", options: [["off", "Off"], ["on", "On"]] },
-  { key: "inputStyle", label: "Inputs", options: [["box", "Box"], ["underline", "Underline"], ["filled", "Filled"]] },
-  { key: "buttonStyle", label: "Button", options: [["solid", "Solid"], ["outline", "Outline"], ["gradient", "Gradient"]] },
-  { key: "buttonShape", label: "Button shape", options: [["default", "Match corners"], ["pill", "Pill"]] },
-  { key: "buttonWidth", label: "Button width", options: [["auto", "Fit"], ["full", "Full"]] },
-  { key: "cardStyle", label: "Sections", options: [["card", "Card"], ["glass", "Glass"], ["flat", "Flat"]] },
-  { key: "progressStyle", label: "Multi-page progress", options: [["bar", "Bar"], ["steps", "Steps"]] },
-];
 
 function ElementStyles({ theme, setTheme }) {
   const elements = theme.elements || {};
@@ -153,6 +127,11 @@ export const DesignSection = memo(function DesignSection({ settings, title, form
             <ControlLabel hint="Fills the page behind the form, softly faded into the theme colour.">Background image</ControlLabel>
             <ImageInput compact formId={formId} value={settings.coverUrl} onChange={(coverUrl) => onChange({ coverUrl }, "design:bg-image")} placeholder="https://…/background.jpg" label="background image" />
           </div>
+        ) : theme.background === "color" ? (
+          <>
+            <ColorSwatches label="Page colour" value={theme.backgroundColor || ""} accent={theme.accent} onPick={(backgroundColor) => setTheme({ backgroundColor }, "design:page-color")} className="grid grid-cols-7 gap-1.5" swatchClassName="h-8 rounded-md" />
+            <SubtleNote>Shifted slightly if text on it would be hard to read.</SubtleNote>
+          </>
         ) : theme.background === "gradient" ? (
           <SubtleNote>A soft glow tinted by the accent colour.</SubtleNote>
         ) : theme.background === "glow" ? (

@@ -8,7 +8,8 @@ import { withPrefix } from "@/lib/workspace/base-path";
 import { detectRespondent, interpolate, partialAnswers, safeHttpUrl, stripHiddenAnswers, validateAnswers, visiblePages } from "@/lib/forms/logic";
 import { errorSummaryItems, scrollMotion } from "@/lib/forms/a11y";
 import { localizeField, translationStrings } from "@/lib/forms/translate";
-import { isInputField, isLayoutField } from "@/lib/forms/field-types";
+import { isInputField } from "@/lib/forms/field-types";
+import { askedPages, conversationalSteps } from "@/lib/forms/steps";
 import { clearDraft, clearQueued, loadDraft, loadPartialToken, loadQueued, markOnce, queueSubmission, saveDraft, savePartialToken, sessionIdFor } from "@/lib/forms/draft";
 import { FormFieldRenderer } from "@/components/forms/form-field-renderer";
 import { fieldIds } from "@/components/forms/fields/field-shell";
@@ -133,35 +134,10 @@ export function FormRunner({ slug, form, user, variant, recordPrefill, params, p
   const pages = useMemo(() => {
     const strings = translationStrings(settings, locale);
     const all = visiblePages(fields, answers, "").map((p) => (p.break && strings ? { ...p, title: localizeField(p.break, strings).title || p.title } : p));
-    const shown = all.filter((p) => p.fields.some((f) => f.type !== "hidden"));
-    return shown.length ? shown : [all[0]];
+    return askedPages(all);
   }, [fields, answers, settings, locale]);
 
-  const steps = useMemo(() => {
-    if (!conversational) return [];
-    const out = [];
-    let preface = [];
-    for (const page of pages) {
-      for (const field of page.fields) {
-        if (field.type === "hidden") continue;
-        // A statement is its own screen; other content blocks lead into the next question.
-        if (field.type === "statement") {
-          out.push({ id: field.id, field: null, statement: field, preface, pageTitle: page.title });
-          preface = [];
-          continue;
-        }
-        if (isLayoutField(field.type)) {
-          preface.push(field);
-          continue;
-        }
-        out.push({ id: field.id, field, preface, pageTitle: page.title });
-        preface = [];
-      }
-    }
-    if (preface.length) out.push({ id: "__outro", field: null, preface });
-    if (hasExtras || out.length === 0) out.push({ id: "__submit", field: null, preface: [], submit: true });
-    return out;
-  }, [conversational, pages, hasExtras]);
+  const steps = useMemo(() => (conversational ? conversationalSteps(pages, hasExtras) : []), [conversational, pages, hasExtras]);
 
   const pageFound = pages.findIndex((p) => p.id === pageId);
   const pageIndex = pageFound >= 0 ? pageFound : Math.min(startIndex, pages.length - 1);

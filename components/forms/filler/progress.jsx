@@ -26,7 +26,7 @@ export function PageProgress({ pages, index, tr }) {
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between gap-3 text-xs">
-        {pages[index]?.title ? <h2 className="min-w-0 break-words text-xs font-medium text-foreground [font-family:inherit]">{pages[index].title}</h2> : <span className="min-w-0 break-words font-medium text-foreground">{step}</span>}
+        {pages[index]?.title ? <h2 className="min-w-0 break-words text-xs font-medium text-foreground [font-family:inherit]">{pages[index].title}</h2> : null}
         <span className="shrink-0 tabular-nums text-text-tertiary">{step}</span>
       </div>
       <LinearProgress index={index} total={pages.length} label={step} className="h-1.5" />

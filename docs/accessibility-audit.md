@@ -59,7 +59,7 @@
 | 2.2.1 Timing Adjustable (A) | Fails | `data-auto-close` closes the dialog on a timer with no way to extend (`public/embed.js:226`). Off by default, owner-set. Everything else passes: min-review delays submit rather than limiting it, and is announced (`components/forms/filler/form-runner.jsx:85`, `:543`, `:710`). Edit links show their expiry (`form-runner.jsx:765`). The post-submit redirect went from 1.2s to 3s with a link to go now (`form-runner.jsx:401`, `components/forms/filler/thank-you.jsx:186`). |
 | 2.2.2 Pause, Stop, Hide (A) | Pass | Only loaders move, and they end when loading does. Reduced motion stops them (`app/globals.css:245`). |
 | 2.3.1 Three Flashes or Below Threshold (A) | Pass | `LogoLoading` has flash-named variants ("Sequential strobe", "Warning flash") in `@geiger/ui`, but at 96px at most it is far below the general flash threshold's area. Timing not measured. |
-| 2.4.1 Bypass Blocks (A) | Pass | The header repeats one link, the logo; `main` and `footer` landmarks exist (`filler-shell.jsx:65`, `:66`). |
+| 2.4.1 Bypass Blocks (A) | Pass | Forms have no header; `main` and `footer` landmarks exist (`filler-shell.jsx:65`, `:66`). |
 | 2.4.2 Page Titled (A) | Fixed | Server metadata was right (`app/form/[formId]/page.js`), but forms the client fetched itself stayed on "Form" (`components/forms/form-filler-content.jsx:73`). Embeds now name their iframe after the form (`public/embed.js:466`, `components/forms/filler/use-embed-bridge.js:35`). |
 | 2.4.3 Focus Order (A) | Fixed | `focusField` tried to focus a `<span>` on every group type, so focus went nowhere (`form-runner.jsx:50`). Focus was also lost on page change (`classic-view.jsx:67`), on submit (`thank-you.jsx:169`), on a failed submit (`form-runner.jsx:63`), on removing a file or repeater entry (`file-field.jsx:56`, `components/forms/fields/repeater-field.jsx:50`) and when a coupon applied (`commerce-fields.jsx:124`). |
 | 2.4.4 Link Purpose (A) | Pass | Links state their purpose; the new tab is announced (`filler-shell.jsx:111`). |
@@ -98,10 +98,10 @@
 
 | Criterion | Status | Evidence |
 |---|---|---|
-| 2.4.11 Focus Not Obscured, Minimum (AA) | Fixed | Tabbing backwards could hide a control under the sticky header (`app/globals.css:241`, `filler-shell.jsx:84`). |
+| 2.4.11 Focus Not Obscured, Minimum (AA) | Fixed | Forms have no sticky header, so nothing covers a focused control. |
 | 2.5.7 Dragging Movements (AA) | Pass | Ranking has buttons (`choice-fields.jsx:228`), signature has typing (`signature-field.jsx:235`), file drop has a button. |
 | 2.5.8 Target Size, Minimum (AA) | Fixed | Info button was 20px (`field-shell.jsx:60`); matrix radios were 16px, now with a 28px hit area (`survey-fields.jsx:257`); policy and consent links were one text line high (`choice-fields.jsx:137`, `submit-extras.jsx`); footer links (`filler-shell.jsx:111`). Passes by the spacing exception only: the 20px-tall `@geiger/ui` switch. |
-| 3.2.6 Consistent Help (A) | Pass | The filler has no help mechanism; the statement link stays in the same footer spot (`filler-shell.jsx:121`). |
+| 3.2.6 Consistent Help (A) | Pass | The filler has no help mechanism. The statement page is no longer linked from forms. |
 | 3.3.7 Redundant Entry (A) | Pass | Answers persist across pages and Back, and nothing asks twice. Owner-authored duplicates can't be checked. |
 | 3.3.8 Accessible Authentication, Minimum (AA) | Needs manual test | The password gate allows paste and password managers (`components/forms/filler/gates.jsx:28`). Turnstile is third-party and usually non-interactive, with no alternative route. A failed load is now reported with a retry (`submit-extras.jsx:212`, `:215`), but must not be bypassable on the server. |
 
@@ -177,7 +177,7 @@ Test on a seeded form holding every field type, in classic and conversational la
 7. Submit empty. Focus lands on the error summary. Each link reaches its field, across pages.
 8. Conversational: A to Z work with focus in the question and not in the footer. Turn them off, reload, confirm they stay off.
 9. Embed: run popup, slider, fullscreen and popover modes. Tab cycles through the dialog, Escape closes from inside the iframe, and focus returns to the launcher.
-10. Tab backwards on a long form. Nothing lands under the sticky header.
+10. Tab backwards on a long form. Every focused control is fully in view.
 
 ### NVDA with Firefox and Chrome (Windows)
 
@@ -209,7 +209,7 @@ Test on a seeded form holding every field type, in classic and conversational la
 ### 200% zoom and text spacing
 
 1. Browser zoom 200%: nothing clipped or overlapping.
-2. Apply the WCAG 1.4.12 spacing bookmarklet. Check fixed-height buttons, the stepper and the sticky header.
+2. Apply the WCAG 1.4.12 spacing bookmarklet. Check fixed-height buttons and the stepper.
 3. Set Chrome's text-only size to very large, and check `text-[11px]` px-sized text.
 
 ### Contrast and modes

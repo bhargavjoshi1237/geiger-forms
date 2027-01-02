@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { FunctionSquare, ImageIcon, MousePointerClick, Plus, SplitSquareVertical } from "lucide-react";
+import { FunctionSquare, MousePointerClick, Plus, SplitSquareVertical } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Button } from "@geiger/ui/button";
 import { EmptyState } from "@geiger/ui/screen-kit";
 import { ResizeHandle } from "@geiger/ui/resize-handle";
 import { Popover, PopoverContent, PopoverTrigger } from "@geiger/ui/popover";
 import { cn } from "@/lib/utils";
 import { getFieldType, isInputField } from "@/lib/forms/field-types";
+import { THEME_TOKENS, backgroundStyle, pageFill } from "@/lib/forms/theme";
 import { FieldTypeIcon } from "./builder-controls";
 import { coverBackground } from "./cover-presets";
-import { CoverPicker } from "./cover-picker";
+import { CoverBar } from "./cover-bar";
 import { FieldCard } from "./field-card";
 import { FieldPalette, PALETTE_MIME } from "./field-palette";
 import { PageBreakCard } from "./page-break-card";
@@ -82,17 +84,20 @@ export function BuilderCanvas({
   onInsert,
 }) {
   const { fields, settings } = doc;
+  // The canvas uses the app's own theme, so the page colour is fitted to that for its labels to stay readable.
+  const { resolvedTheme } = useTheme();
+  const pageStyle = THEME_TOKENS[resolvedTheme] ? backgroundStyle({ background: pageFill(settings.theme, resolvedTheme, THEME_TOKENS[resolvedTheme]["--text-tertiary"]) }) : undefined;
   const [canvasWidth, setCanvasWidth] = useState(760);
   const [dragId, setDragId] = useState(null);
   const [overId, setOverId] = useState(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [coverOpen, setCoverOpen] = useState(false);
 
   const visible = useMemo(() => fields.filter((f) => f.included !== false), [fields]);
   const numbering = useMemo(() => {
     const map = new Map();
     let q = 0;
-    let p = 1;
+    // A page break with no rules before every question names the first page.
+    let p = visible[0]?.type === "page" && !visible[0].conditions?.length ? 0 : 1;
     for (const f of visible) {
       if (f.type === "page") map.set(f.id, (p += 1));
       else if (isInputField(f.type) && f.type !== "hidden") map.set(f.id, (q += 1));
@@ -166,19 +171,10 @@ export function BuilderCanvas({
   };
 
   return (
-    <section className={cn("relative flex flex-1 flex-col", visible.length && "pb-16")}>
+    <section className={cn("relative flex flex-1 flex-col", visible.length && "pb-16")} style={pageStyle}>
       {settings.coverStyle === "cover" ? (
         <div className="relative h-[164px] border-b border-border" style={{ background: coverBackground(settings) }}>
-          <Popover open={coverOpen} onOpenChange={setCoverOpen}>
-            <PopoverTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="absolute right-4 top-3 gap-1.5 bg-surface-subtle/90 backdrop-blur">
-                <ImageIcon className="h-3.5 w-3.5" />Change cover
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80">
-              <CoverPicker formId={formId} settings={settings} onChange={onSettingsChange} />
-            </PopoverContent>
-          </Popover>
+          <CoverBar formId={formId} settings={settings} onChange={onSettingsChange} className="absolute right-4 top-3" />
         </div>
       ) : null}
 

@@ -20,6 +20,8 @@ export function WelcomeScreen({ form, title, body, buttonLabel, questionCount, b
   }, [onStart]);
 
   const minutes = Math.max(1, Math.round(questionCount * 0.4));
+  // The owner's own words about the time go before our guess.
+  const timed = /\d\s*min/i.test(`${title} ${body}`);
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-5 animate-in fade-in-0 slide-in-from-bottom-2 duration-300">
       <FormHero
@@ -35,9 +37,11 @@ export function WelcomeScreen({ form, title, body, buttonLabel, questionCount, b
                 {questionCount}
                 <span className="sr-only">{tr("questions")}</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-2.5 py-0.5">
-                <Clock className="size-3" aria-hidden="true" />~{minutes} min
-              </span>
+              {timed ? null : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-card px-2.5 py-0.5">
+                  <Clock className="size-3" aria-hidden="true" />~{minutes} min
+                </span>
+              )}
             </>
           ) : null
         }
