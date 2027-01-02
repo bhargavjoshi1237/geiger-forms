@@ -1,7 +1,7 @@
 import { fail, ok, readJson } from "@/lib/server/http";
 import { formsAdmin } from "@/lib/server/supabase-admin";
 import { formMembers } from "@/lib/server/auth";
-import { notifyMentions } from "@/lib/server/flow";
+import { notifyMentions } from "@/lib/notifications/server";
 import { requireResponse } from "@/lib/server/workspace";
 
 export const dynamic = "force-dynamic";

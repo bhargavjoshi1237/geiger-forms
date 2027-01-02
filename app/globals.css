@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @source "../node_modules/@geiger/ui/src";
+@source "../node_modules/@geiger/notify/src";
 @import "tw-animate-css";
 @import "@geiger/ui/logo-loading.css";
 
@@ -245,9 +246,9 @@ body:has([data-gf-root]) [role="option"]:focus-visible {
   outline-offset: -2px;
 }
 
-/* Tabbing backwards must not land a control under the sticky header (WCAG 2.4.11). */
+/* Tabbing must not land a control against the edge of the screen. */
 html:has([data-gf-root]) {
-  scroll-padding-top: 4.5rem;
+  scroll-padding-top: 1rem;
   scroll-padding-bottom: 1rem;
 }
 
@@ -260,6 +261,27 @@ html:has([data-gf-root]) {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Dark popups share the page surface, like the notifications panel; dialogs keep the raised one and form themes keep their own. */
+.dark
+  body:not(:has([data-gf-root]))
+  :is(
+    [data-slot="popover-content"],
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="context-menu-content"],
+    [data-slot="context-menu-sub-content"],
+    [data-slot="select-content"],
+    [data-slot="hover-card-content"]
+  ) {
+  --surface-dialog: var(--background);
+  --popover: var(--background);
+}
+
+/* Dark dialogs on the default surface match the popups; nested cards and dialogs with their own background keep theirs. */
+.dark body:not(:has([data-gf-root])) [data-slot="dialog-content"].bg-surface-subtle {
+  background-color: var(--background);
 }
 
 .scrollbar-subtle {

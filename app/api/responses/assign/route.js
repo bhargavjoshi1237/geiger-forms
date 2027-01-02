@@ -2,7 +2,7 @@ import { fail, forbidden, notFound, ok, readJson } from "@/lib/server/http";
 import { formsAdmin } from "@/lib/server/supabase-admin";
 import { formMembers, userCan } from "@/lib/server/auth";
 import { loadForm, logActivity } from "@/lib/server/forms";
-import { notifyAssignment } from "@/lib/server/flow";
+import { notifyAssignment } from "@/lib/notifications/server";
 import { requireUser } from "@/lib/server/workspace";
 
 export const dynamic = "force-dynamic";

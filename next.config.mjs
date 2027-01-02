@@ -3,7 +3,7 @@ const assetPrefix = isProd ? "/forms" : "";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  transpilePackages: ["@geiger/ui"],
+  transpilePackages: ["@geiger/ui", "@geiger/notify"],
   assetPrefix,
   // Tailscale Serve hostnames (machine.tailnet.ts.net) need `**` to span both labels
   allowedDevOrigins: ["127.0.0.1", "**.ts.net"],

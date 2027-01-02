@@ -2,7 +2,7 @@
 
 Features that connect Forms with other products in the Geiger Studio suite.
 Each feature is grounded in the shared infrastructure that already exists across the suite:
-Supabase auth, `flow_projects`, `flow_profiles`, `flow_workspace_roles`, `flow_notifications`, and Geiger Assets storage.
+Supabase auth, `flow_projects`, `flow_profiles`, `flow_workspace_roles`, `@geiger/notify`, and Geiger Assets storage.
 
 ---
 
@@ -30,15 +30,15 @@ In the form settings, a workspace member can configure an escalation rule: when 
 
 ---
 
-## 3. Flow Notification Dispatch
+## 3. Suite Notifications
 
-**New responses appear as notifications in the Flow notification feed, visible across the suite.**
+**New responses appear in the notification bell of every Geiger app that uses `@geiger/notify`.**
 
-When a form receives a submission, a row is inserted into `flow_notifications` with the form name, respondent identifier (if available), and a deep link back to the response in Forms. Team members who follow the form or are subscribed to the project receive the notification in the Flow sidebar. Notification frequency is controlled by the existing notification preferences in Flow — no new settings surface.
+When a form with bell notifications turned on receives a submission, Forms sends one notification with the form name, respondent identifier (if available), and a deep link back to the form's responses. The form's owner and the project's active members receive it live. Muting is controlled by the bell's own settings — no new settings surface.
 
-**Why it matters:** Grey and Canvas already write to `flow_notifications`. Plugging Forms into the same pipe means the activity feed in Flow reflects the full picture of project work, not just task updates.
+**Why it matters:** Events, Dash and Comms already send through `@geiger/notify`. Plugging Forms into the same pipe means the bell reflects the full picture of project work, not just task updates.
 
-**Data:** On response insert, write to `flow_notifications` using the existing schema: `user_id`, `type = 'form_response'`, `title`, `body`, `resource_id`, `resource_type = 'form'`.
+**Data:** `notify.send()` with the types declared in `lib/notifications/types.js`. The `notify` schema is owned by geiger-dash.
 
 ---
 

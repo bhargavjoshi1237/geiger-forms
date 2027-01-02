@@ -16,6 +16,7 @@
     "test": "node --import ./lib/playground/__tests__/register.mjs --test \"lib/**/*.test.mjs\" \"app/**/*.test.mjs\""
   },
   "dependencies": {
+    "@geiger/notify": "github:bhargavjoshi1237/geiger-notify#9c99355bb1f3cde790da6f835d8a5fc942d1cb18",
     "@geiger/orm": "github:bhargavjoshi1237/geiger-orm#master",
     "@geiger/rbac": "github:bhargavjoshi1237/geiger-rbac#1835de3735cf9c86df5adebdbc7458dd4302e40d",
     "@geiger/ui": "github:bhargavjoshi1237/geiger-ui#1e33dcdb1c62f35d1be6675fc95c9f6612d7d950",
@@ -27,6 +28,7 @@
     "input-otp": "^1.5.0",
     "lucide-react": "^0.575.0",
     "mcp-handler": "^2.3.0",
+    "modern-screenshot": "4.7.0",
     "next": "^16.3.1",
     "next-themes": "^0.4.6",
     "pdf-lib": "1.17.1",

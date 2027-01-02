@@ -43,7 +43,7 @@ export function NotificationsSection({ form, settings, set }) {
           </Field>
           <SettingsList>
             <SettingRow title="Attach a PDF to team emails" description="The full record with its audit trail, sensitive answers masked. If the PDF can't be generated, the email still goes out." checked={Boolean(settings.notifyAttachPdf)} onCheckedChange={(v) => set("notifyAttachPdf", v)} />
-            <SettingRow title="Notify in Geiger Flow" description="Post new responses to the project's Flow activity." checked={Boolean(settings.notifyFlow)} onCheckedChange={(v) => set("notifyFlow", v)} />
+            <SettingRow title="Notify in the bell" description="New responses reach this form's owner and project members in the notification bell, across Geiger apps." checked={Boolean(settings.notifyFlow)} onCheckedChange={(v) => set("notifyFlow", v)} />
           </SettingsList>
           <Field label="Weekly report" hint="A digest of responses, completion and items needing review, sent Mondays (UTC).">
             <ChipsInput value={settings.reportEmails || []} onChange={(v) => set("reportEmails", v)} placeholder="lead@company.com" />

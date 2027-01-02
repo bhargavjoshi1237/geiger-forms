@@ -20,6 +20,7 @@ and the shared kit (`@geiger/ui/screen-kit` plus `components/internal/shared`).
 | Supabase client | `lib/supabase/client.js`, `supabase/components/forms-client.js` | `createClient()` (browser, activity-tracked), `schemaClient()` (pinned to `forms`) |
 | Data layer (per area) | `lib/supabase/<area>.js` + `lib/hooks/use-<area>.js` | `list*/get*/create*/update*/softDelete*`, `normalize*/toRow` |
 | Respondent uploads | `lib/server/storage.js` (server-only) | private `forms-uploads` bucket, `forms/<formId>/` prefix, path persisted |
+| Notifications (suite bell) | `lib/notifications/types.js` + `server.js` / `client.js` | declare each type once, send by key through `@geiger/notify`; geiger-dash owns the `notify` schema |
 | Signed-in user | `lib/supabase/user.js` | `getUser()` → stamps `created_by` and authorship |
 | SQL (when persisted) | `supabase/migrations/<version>_<name>.sql` | `<schema>.<table>`, idempotent + self-contained DDL |
 | Migrations | `@geiger/orm` (`npm run db:push`) | timestamped `@up`/`@down` SQL, ledgered in `<schema>.geiger_migrations` — see `MIGRATION_CONVENTIONS.md` |

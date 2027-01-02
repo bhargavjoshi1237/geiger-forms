@@ -39,6 +39,7 @@ import { ListPagination, usePagination } from "@/components/internal/shared/pagi
 import { MainScreenWrapper } from "@/components/internal/shared/screen_wrappers";
 import { useRbac } from "@/context/rbac-context";
 import { useWorkspaceUrl } from "@/lib/hooks/use-workspace-url";
+import { notifyTeamRemoved, notifyTeamRoleChanged } from "@/lib/notifications/client";
 import { WORKSPACE_PERMISSIONS } from "@/lib/rbac";
 import { getUser } from "@/lib/supabase/user";
 import {
@@ -236,6 +237,7 @@ export function RolesScreen({ focus = "roles" }) {
     }
     setGrants((cur) => [...cur.filter((g) => g.userId !== grant.userId), saved]);
     if (grant.userId === myId) refreshRbac();
+    notifyTeamRoleChanged({ userId: grant.userId, actorId: myId, projectId, role: roleById.get(roleId)?.name || "updated" });
     return toast.success(`Role changed to ${roleById.get(roleId)?.name}`);
   };
 
@@ -250,6 +252,7 @@ export function RolesScreen({ focus = "roles" }) {
       return toast.error("Couldn't revoke their access.");
     }
     if (grant.userId === myId) refreshRbac();
+    notifyTeamRemoved({ userId: grant.userId, actorId: myId, projectId });
     return toast.success("Access revoked");
   };
 
